@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+data/
+bots/*.env
+!bots/example.env
+*.pyc
+bots/*.env.disabled
+# per-bot background files describe real people; keep them out of git
+bots/*.context.md
+!bots/example.context.md

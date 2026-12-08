@@ -1,0 +1,5 @@
+atproto>=0.0.60
+python-dotenv>=1.0
+# install the ones for the providers you use:
+anthropic>=2.16   # LLM_PROVIDER=anthropic
+openai>=1.0       # LLM_PROVIDER=openai (OpenAI, Ollama, LM Studio, OpenRouter, Groq, vLLM, ...)

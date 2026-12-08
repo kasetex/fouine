@@ -1,0 +1,16 @@
+services:
+  stylebot:
+    build: .
+    image: stylebot:local
+    container_name: stylebot
+    restart: unless-stopped
+    user: "1001:1001"         # maeve on ratmom, so ./data stays writable
+    ports:
+      - "8787:8787"            # status page
+    volumes:
+      - ./.env:/app/.env:ro
+      - ./bots:/app/bots:ro
+      - ./data:/app/data
+    labels:
+      # locally built image; keep watchtower from trying to pull it
+      com.centurylinklabs.watchtower.enable: "false"
