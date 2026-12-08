@@ -35,7 +35,7 @@ At most {limit} characters. Output only the memory between <memory> and \
 
 
 def _name() -> str:
-    return os.environ.get("STYLEBOT_NAME", "default")
+    return os.environ.get("FOUINE_NAME", "default")
 
 
 def journal_path() -> Path:

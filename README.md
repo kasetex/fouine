@@ -1,4 +1,4 @@
-# stylebot
+# Fouine
 
 Posts on Bluesky in the style of one or more accounts, using whichever LLM
 you point it at. Each bot = one source account + one bot account, configured
@@ -58,11 +58,11 @@ in its bio that it's an automated style bot of the source account.
 
 ## Commands
 ```bash
-.venv/bin/python -m stylebot --bot dumbfitch pull           # (re)download all posts
-.venv/bin/python -m stylebot --bot dumbfitch generate -n 5  # preview, no login needed
-.venv/bin/python -m stylebot --bot dumbfitch post           # publish one post
-.venv/bin/python -m stylebot --bot dumbfitch replies --dry-run  # preview replies
-.venv/bin/python -m stylebot --bot dumbfitch run            # post + reply, forever
+.venv/bin/python -m fouine --bot dumbfitch pull           # (re)download all posts
+.venv/bin/python -m fouine --bot dumbfitch generate -n 5  # preview, no login needed
+.venv/bin/python -m fouine --bot dumbfitch post           # publish one post
+.venv/bin/python -m fouine --bot dumbfitch replies --dry-run  # preview replies
+.venv/bin/python -m fouine --bot dumbfitch run            # post + reply, forever
 ```
 
 ## Providers
@@ -107,14 +107,14 @@ yes if someone sincerely asks whether it's a bot. On first start the existing
 backlog is marked handled, not answered. State lives in
 `data/state-<bot handle>.json`; set `REPLIES_ENABLED=false` to turn it off.
 
-## Run in Docker (deployed on ratmom at ~/stylebot)
+## Run in Docker (deployed on ratmom at ~/fouine)
 One container runs every configured bot in `bots/` (each as its own process,
 restarted with backoff if it crashes) plus a read-only status page on :8787:
 `/` (page), `/status` (JSON), `/healthz` (used by the Docker healthcheck).
 Bots without a handle + app password show as "not configured" and don't start.
 
 ```bash
-cd ~/stylebot
+cd ~/fouine
 docker compose up -d --build        # build + start
 docker compose logs -f              # watch
 docker compose restart              # after editing .env or bots/*.env

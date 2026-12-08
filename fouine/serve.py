@@ -1,7 +1,7 @@
 """Run every configured bot under one supervisor, plus a status page.
 
 Each bots/<name>.env with a BSKY_HANDLE and BSKY_APP_PASSWORD runs as its own
-`python -m stylebot --bot <name> run` process (separate env, separate state).
+`python -m fouine --bot <name> run` process (separate env, separate state).
 Crashed bots are restarted with backoff. A small read-only HTTP server shows
 each bot's status:
 
@@ -66,7 +66,7 @@ class Supervisor:
             if time.time() >= self.next_start[name]:
                 log.info("Starting bot %s", name)
                 self.procs[name] = subprocess.Popen(
-                    [sys.executable, "-m", "stylebot", "--bot", name, "run"])
+                    [sys.executable, "-m", "fouine", "--bot", name, "run"])
 
     def status(self) -> dict:
         out = {}
@@ -126,7 +126,7 @@ def _page(status: dict) -> str:
     return f"""<!doctype html><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="refresh" content="60">
-<title>stylebot</title>
+<title>Fouine</title>
 <style>
  body{{font:15px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#222;background:#fafaf7}}
  h1{{font-size:1.3rem}} h2{{font-size:1.05rem;margin:0 0 .5rem}}
@@ -136,7 +136,7 @@ def _page(status: dict) -> str:
  .running{{background:#e2f5e6;color:#1d6b33}} .restarting{{background:#fde8e6;color:#9b2c20}} .not-configured{{background:#eee;color:#666}}
  @media (prefers-color-scheme:dark){{body{{background:#161614;color:#ddd}} section{{background:#1f1f1c;border-color:#333}}}}
 </style>
-<h1>stylebot</h1>
+<h1>Fouine</h1>
 <p>Automated parody/style bots. Read-only status; refreshes every minute.</p>
 {''.join(rows)}"""
 

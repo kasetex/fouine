@@ -1,11 +1,11 @@
-"""stylebot: post on Bluesky in the style of an account, with any LLM.
+"""Fouine: post on Bluesky in the style of an account, with any LLM.
 
-  python -m stylebot [--bot NAME] pull                 download every post from SOURCE_HANDLE
-  python -m stylebot generate [-n 5]      print sample posts, publish nothing
-  python -m stylebot post                 publish one post
-  python -m stylebot replies [--dry-run]  answer pending replies once (rate limited)
-  python -m stylebot serve [--port N]     run every bot in bots/ + a status page
-  python -m stylebot run                  post every MIN_HOURS..MAX_HOURS and answer
+  python -m fouine [--bot NAME] pull                 download every post from SOURCE_HANDLE
+  python -m fouine generate [-n 5]      print sample posts, publish nothing
+  python -m fouine post                 publish one post
+  python -m fouine replies [--dry-run]  answer pending replies once (rate limited)
+  python -m fouine serve [--port N]     run every bot in bots/ + a status page
+  python -m fouine run                  post every MIN_HOURS..MAX_HOURS and answer
                                           replies every POLL_SECONDS, forever
 
 Configuration: shared settings in .env; per-bot settings in bots/NAME.env
@@ -29,7 +29,7 @@ from . import archive, diary, memory, replies
 from .prompt import build_prompt, clean, kaomoji_hint, select_examples
 from .providers import get_provider
 
-log = logging.getLogger("stylebot")
+log = logging.getLogger("fouine")
 PUBLIC_API = "https://public.api.bsky.app/xrpc"
 
 
@@ -233,7 +233,7 @@ def cmd_run(_args) -> None:
     refresh_days = float(env("REFRESH_DAYS", "7"))
     poll_s = float(env("POLL_SECONDS", "120"))
     next_post = time.time()  # post once at startup
-    status_file = Path("data") / f"status-{os.environ.get('STYLEBOT_NAME', 'default')}.json"
+    status_file = Path("data") / f"status-{os.environ.get('FOUINE_NAME', 'default')}.json"
     status = json.loads(status_file.read_text()) if status_file.exists() else {}
     if window and status.get("next_post_at", 0) > time.time():
         next_post = status["next_post_at"]
@@ -290,7 +290,7 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
-    parser = argparse.ArgumentParser(prog="stylebot", description=__doc__,
+    parser = argparse.ArgumentParser(prog="fouine", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--bot", help="load bots/BOT.env (overrides .env)")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -313,7 +313,7 @@ def main() -> None:
         if not bot_env.exists():
             raise SystemExit(f"No such bot config: {bot_env}")
         load_dotenv(bot_env, override=True)
-        os.environ["STYLEBOT_NAME"] = args.bot
+        os.environ["FOUINE_NAME"] = args.bot
     load_dotenv()  # shared defaults; never overrides what's already set
     args.fn(args)
 

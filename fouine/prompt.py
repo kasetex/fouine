@@ -110,7 +110,7 @@ def bot_context() -> str:
 
     Read from BOT_CONTEXT_FILE, else bots/<bot name>.context.md if it exists.
     """
-    name = os.environ.get("STYLEBOT_NAME", "default")
+    name = os.environ.get("FOUINE_NAME", "default")
     path = Path(os.environ.get("BOT_CONTEXT_FILE") or f"bots/{name}.context.md")
     if not path.exists():
         return ""

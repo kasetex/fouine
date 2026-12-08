@@ -34,7 +34,7 @@ diary uses. At most 1500 characters. Output only the summary between <week> and 
 
 
 def _name() -> str:
-    return os.environ.get("STYLEBOT_NAME", "default")
+    return os.environ.get("FOUINE_NAME", "default")
 
 
 def diary_path() -> Path:

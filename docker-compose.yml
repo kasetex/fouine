@@ -1,8 +1,8 @@
 services:
-  stylebot:
+  fouine:
     build: .
-    image: stylebot:local
-    container_name: stylebot
+    image: fouine:local
+    container_name: fouine
     restart: unless-stopped
     user: "1001:1001"         # maeve on ratmom, so ./data stays writable
     ports:
