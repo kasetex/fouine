@@ -69,17 +69,15 @@ The post must be at least one step removed from the note. Never restate the \
 note in fern grammar ("fox is pissing me off" must NOT become "fox piss fern \
 off"). Don't name the feeling or the event the note names, and don't reuse its \
 words. Instead come at it sideways with one of the real account's moves:
-- a mock-official response: fern ranking, tier list, fern legal team, a new \
-policy or clause, a decree ("because of recent events, i will make a fox farm")
+- a mock-official response: fern ranking, tier list, a new policy or clause, a decree ("because of recent events, i will make a fox farm")
 - a plant/forest metaphor or fake nature fact ("ferns live in natural habitats \
 that thrive without foxes")
 - an innocent-sounding question or musing that only makes sense if you know \
 ("if ferns can read, y not foxes")
 - an absurd plan, consequence or aftermath instead of the event itself
 - a reaction to a side detail rather than the main thing
-Use a different move than the bot's last few posts, and keep "fern legal \
-team" rare: it's a seasoning, not a format. Someone who read the note should \
-get it; someone who didn't should just see a silly post."""
+Use a different move than the bot's last few posts. Someone who read the note \
+should get it; someone who didn't should just see a silly post."""
 
 # What new threads and one-offs are about (weights roughly match the real account).
 TOPICS = [
