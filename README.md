@@ -2,8 +2,8 @@
 
 Posts on Bluesky in the style of one or more accounts, using whichever LLM
 you point it at. Each bot = one source account + one bot account, configured
-in `bots/<name>.env`. Included: `kasey` (kasey.cafe) and `dumbfitch`
-(dumbfitch.bsky.social).
+in `bots/<name>.env`. Currently runs `dumbfitch` (fern, imitating
+dumbfitch.bsky.social).
 
 ## How it works
 1. **`pull`** downloads the account's entire repo from its PDS
@@ -49,7 +49,7 @@ mentions `RARE_CAST` in a fraction of posts.
 python3 -m venv .venv            # Ubuntu may need: sudo apt install python3.12-venv
 .venv/bin/pip install -r requirements.txt
 cp .env.example .env             # shared: LLM provider, keys, schedule
-$EDITOR bots/kasey.env bots/dumbfitch.env   # each bot's handle + app password
+$EDITOR bots/dumbfitch.env       # each bot's handle + app password
 ```
 To add another bot, copy `bots/example.env` to `bots/<name>.env`. Anything in a
 bot file overrides `.env`, so a bot can use a different model too.

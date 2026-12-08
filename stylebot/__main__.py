@@ -41,7 +41,7 @@ def env(name: str, default: str | None = None) -> str:
 
 
 def archive_path() -> Path:
-    return Path(env("ARCHIVE_PATH", f"data/{env('SOURCE_HANDLE', 'kasey.cafe')}.jsonl"))
+    return Path(env("ARCHIVE_PATH", f"data/{env('SOURCE_HANDLE')}.jsonl"))
 
 
 def load_archive() -> list[archive.Post]:
@@ -111,7 +111,7 @@ def make_post(posts: list[archive.Post], avoid: list[str],
 # ---------------------------------------------------------------- commands ---
 
 def cmd_pull(_args=None) -> None:
-    posts = archive.pull_posts(env("SOURCE_HANDLE", "kasey.cafe"))
+    posts = archive.pull_posts(env("SOURCE_HANDLE"))
     path = archive_path()
     archive.save(posts, path)
     originals = sum(1 for p in posts if not p.is_reply)
