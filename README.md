@@ -107,17 +107,20 @@ yes if someone sincerely asks whether it's a bot. On first start the existing
 backlog is marked handled, not answered. State lives in
 `data/state-<bot handle>.json`; set `REPLIES_ENABLED=false` to turn it off.
 
-## Run in Docker (deployed on ratmom at ~/fouine)
+## Run in Docker (deployed on ratmom at /srv/fouine/src)
 One container runs every configured bot in `bots/` (each as its own process,
 restarted with backoff if it crashes) plus a read-only status page on :8787:
 `/` (page), `/status` (JSON), `/healthz` (used by the Docker healthcheck).
 Bots without a handle + app password show as "not configured" and don't start.
 
+On ratmom, `/srv/fouine/src` is a checkout of this repo, run as the `fouine`
+stack (see the ratmom-devops repo):
 ```bash
-cd ~/fouine
-docker compose up -d --build        # build + start
-docker compose logs -f              # watch
-docker compose restart              # after editing .env or bots/*.env
+cd /srv/fouine/src && git pull      # deploy: pull, then rebuild
+rstack fouine up -d --build         # build + start
+rstack fouine logs -f               # watch
+rstack fouine restart               # after editing .env or bots/*.env
 ```
+Elsewhere, plain `docker compose up -d --build` in the checkout does the same.
 `.env` and `bots/` are mounted read-only; `data/` (archives, reply state,
 status) persists on the host. Watchtower is told to leave this container alone.

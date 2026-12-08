@@ -1,3 +1,5 @@
+name: fouine  # same compose project whichever directory it runs from
+
 services:
   fouine:
     build: .
