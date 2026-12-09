@@ -41,6 +41,29 @@ def diary_path() -> Path:
     return Path("data") / f"diary-{_name()}.jsonl"
 
 
+def used_path() -> Path:
+    return Path("data") / f"diary-used-{_name()}.json"
+
+
+def used_ids() -> set[str]:
+    p = used_path()
+    return set(json.loads(p.read_text())) if p.exists() else set()
+
+
+def mark_used(ids) -> None:
+    ids = set(ids) & {e["id"] for e in entries()}
+    if not ids:
+        return
+    p = used_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(sorted(used_ids() | ids)))
+
+
+def note_ids_from(raw: str | None) -> list[str]:
+    """IDs the model said it based the post on: <from_note>ID</from_note>."""
+    return re.findall(r"<from_note>\s*([^<\s]+)\s*</from_note>", raw or "")
+
+
 def week_path() -> Path:
     return Path("data") / f"diary-week-{_name()}.md"
 
@@ -164,23 +187,27 @@ def recent_notes() -> list[str]:
 
 def _ago(ts: float) -> str:
     h = (time.time() - ts) / 3600
-    return f"{h * 60:.0f} min ago" if h < 1 else f"{h:.0f}h ago"
+    return f"{h * 60:.0f} min ago" if h < 1 else f"{h:.0f}h ago" if h < 48 else f"{h / 24:.0f} days ago"
 
 
 def prompt_block() -> str:
-    """Today's notes verbatim plus the weekly summary, for the post prompt."""
-    day = entries(since_hours=float(os.environ.get("DIARY_DAY_HOURS", "36")))[-25:]
+    """This week's notes verbatim (marked new or already posted about) plus the
+    weekly summary, for the post prompt."""
+    day = entries(since_hours=float(os.environ.get("DIARY_DAYS", "7")) * 24)[-30:]
     week = week_path().read_text(encoding="utf-8").strip() if week_path().exists() else ""
     if not day and not week:
         return ""
+    used = used_ids()
     parts = ["\nThe real person's private diary (they ARE the account; this is what's "
              "actually going on in their life. Never post it directly, never quote it, "
              "never include names, places or specifics from it: encode it in the "
              "account's code language the way the real account would):"]
     if day:
-        parts.append("<today>")
-        parts += [f"<note when=\"{_ago(e['ts'])}\">{e['text']}</note>" for e in day]
-        parts.append("</today>")
+        parts.append("<notes>")
+        parts += [f"<note id=\"{e['id']}\" when=\"{_ago(e['ts'])}\" "
+                  f"status=\"{'already posted about' if e['id'] in used else 'NEW: not posted about yet'}\">"
+                  f"{e['text']}</note>" for e in day]
+        parts.append("</notes>")
     if week:
         parts.append(f"<this_week>\n{week}\n</this_week>")
     return "\n".join(parts)

@@ -32,9 +32,11 @@ mentions `RARE_CAST` in a fraction of posts.
   start a new one, or do a one-off. `MEMORY_ENABLED=false` turns it off.
 - **Diary**: DMs to the bot from accounts in `DIARY_FROM` are saved to
   `data/diary-<name>.jsonl` (never answered or posted). Posts see the last
-  `DIARY_DAY_HOURS` (36) of notes plus a weekly summary, and `DIARY_POST_RATE`
-  (0.7) of posts are based on a note, encoded indirectly; posts that reuse a
-  note's words are rejected. Needs an app password with DM access.
+  `DIARY_DAYS` (7) of notes, each marked new or already posted about, plus a
+  weekly summary. `DIARY_POST_RATE` (0.85) of posts are based on a note
+  (new ones first), encoded indirectly; posts that reuse a note's words are
+  rejected and retried. Used notes are tracked in
+  `data/diary-used-<name>.json`. Needs an app password with DM access.
 
 ## Schedule
 | setting | |

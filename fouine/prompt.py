@@ -61,9 +61,10 @@ DIRECTIONS = [
 ]
 
 DIARY_DIRECTION = """Direction for this post: base it on the diary. Pick ONE \
-thing from today's notes (or, if today is covered already, from this week) \
-that recent posts haven't covered, or move one forward if something new \
-happened. Stay on that one thing.
+note, strongly preferring one marked NEW (newest NEW notes first). Only if \
+every note is already posted about, move one forward or come at it from a new \
+angle. Stay on that one thing, even if it's about someone otherwise kept rare. \
+Right after the subtext, name the note you used: <from_note>ID</from_note>.
 
 The post must be at least one step removed from the note. Never restate the \
 note in fern grammar ("fox is pissing me off" must NOT become "fox piss fern \

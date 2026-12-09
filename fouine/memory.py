@@ -90,9 +90,11 @@ def extract_subtext(raw: str | None) -> str:
     return m.group(1).strip() if m else ""
 
 
-def record(provider, subtext: str, post: str) -> None:
+def record(provider, subtext: str, post: str, notes: list[str] | None = None) -> None:
     """Append to the journal, then fold the entry into the running memory."""
     entry = {"ts": time.time(), "subtext": subtext, "post": post}
+    if notes:
+        entry["notes"] = notes
     path = journal_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as f:

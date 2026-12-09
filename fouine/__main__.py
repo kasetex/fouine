@@ -68,6 +68,9 @@ def make_post(posts: list[archive.Post], avoid: list[str],
     kaomoji_recent = avoid if kaomoji_recent is None else kaomoji_recent
     all_texts = {p.text.strip().lower() for p in posts}
     feedback = ""
+    # decide once per post, so a rejected diary attempt retries as a diary post
+    diary_block = diary.prompt_block() if use_memory else ""
+    use_diary = bool(diary_block) and random.random() < float(env("DIARY_POST_RATE", "0.85"))
     for attempt in range(1, 5):
         examples = select_examples(
             posts,
@@ -78,14 +81,12 @@ def make_post(posts: list[archive.Post], avoid: list[str],
         originals = [p.text.strip() for p in posts if not p.is_reply and p.text.strip()]
         shape = random.choice(originals) if originals else None  # vary length/format
         hint = kaomoji_hint(posts, kaomoji_recent)
-        if random.random() >= float(env("PEOPLE_POST_RATE", "0.15")):
+        if not use_diary and random.random() >= float(env("PEOPLE_POST_RATE", "0.15")):
             rare = env("RARE_CAST", "tree")  # who only shows up in PEOPLE_POST_RATE of posts
             hint += (f"\nThis post must NOT mention or allude to: {rare}. "
                      "Other cast members are fine.")
         if use_memory:
             from .prompt import DIARY_DIRECTION, pick_direction
-            diary_block = diary.prompt_block()
-            use_diary = diary_block and random.random() < float(env("DIARY_POST_RATE", "0.7"))
             direction = DIARY_DIRECTION if use_diary else pick_direction()
             hint = memory.prompt_block() + diary_block + "\n" + hint + "\n" + direction + feedback
         system, prompt = build_prompt(examples, avoid, shape, hint)
@@ -102,10 +103,11 @@ def make_post(posts: list[archive.Post], avoid: list[str],
                                 "Go further sideways this time.")
             if not reason:
                 subtext = memory.extract_subtext(raw)
-                return (post, subtext) if with_subtext else post
+                notes = diary.note_ids_from(raw) if use_diary else []
+                return (post, subtext, notes) if with_subtext else post
             post = None
         log.info("Attempt %d rejected: %s", attempt, reason)
-    return (None, "") if with_subtext else None
+    return (None, "", []) if with_subtext else None
 
 
 # ---------------------------------------------------------------- commands ---
@@ -154,7 +156,7 @@ def cmd_post(_args=None, client: Client | None = None) -> str | None:
         everything = recent_bot_posts(handle, n=30, replies=True)
     except Exception:
         everything = []
-    post, subtext = make_post(load_archive(), avoid=recent_bot_posts(handle),
+    post, subtext, notes = make_post(load_archive(), avoid=recent_bot_posts(handle),
                               kaomoji_recent=everything, with_subtext=True)
     if not post:
         log.error("No usable post generated this round.")
@@ -163,8 +165,11 @@ def cmd_post(_args=None, client: Client | None = None) -> str | None:
     log.info("Posted: %s (%s)", post, result.uri)
     if subtext:
         log.info("Subtext: %s", subtext)
+    if notes:
+        log.info("From diary note(s): %s", ", ".join(notes))
     if env("MEMORY_ENABLED", "true").lower() == "true":
-        memory.record(get_provider(), subtext, post)
+        memory.record(get_provider(), subtext, post, notes)
+    diary.mark_used(notes)
     return post
 
 
