@@ -80,6 +80,19 @@ that thrive without foxes")
 Use a different move than the bot's last few posts. Someone who read the note \
 should get it; someone who didn't should just see a silly post."""
 
+DIARY_REVISIT_DIRECTION = """Direction for this post: REVISIT the diary. Pick \
+ONE note marked already posted about, preferably one the last few posts \
+didn't touch, and come back to it from a completely new angle: a follow-up, \
+a consequence, how fern feels about it now, or a different side detail. \
+Don't repeat or reword what was already posted about it. Stay on that one \
+thing, even if it's about someone otherwise kept rare. Right after the \
+subtext, name the note you used: <from_note>ID</from_note>.
+
+Same rules as any diary post: at least one step removed from the note, never \
+restate it or reuse its words; come at it sideways (a mock-official response, \
+a plant/forest metaphor or fake nature fact, an innocent question that only \
+makes sense if you know, an absurd plan or aftermath, a side detail)."""
+
 # What new threads and one-offs are about (weights roughly match the real account).
 TOPICS = [
     (0.30, "media: a manhwa, anime, show, game or book fern is into, or the current husband"),

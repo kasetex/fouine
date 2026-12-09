@@ -60,7 +60,7 @@ def recent_bot_posts(handle: str, n: int = 20, replies: bool = False) -> list[st
 
 def make_post(posts: list[archive.Post], avoid: list[str],
               kaomoji_recent: list[str] | None = None,
-              with_subtext: bool = False):
+              with_subtext: bool = False, revisit: bool = False):
     """Returns the post, or (post, subtext) with with_subtext."""
     from .prompt import SUBTEXT
     provider = get_provider()
@@ -70,7 +70,7 @@ def make_post(posts: list[archive.Post], avoid: list[str],
     feedback = ""
     # decide once per post, so a rejected diary attempt retries as a diary post
     diary_block = diary.prompt_block() if use_memory else ""
-    use_diary = bool(diary_block) and random.random() < float(env("DIARY_POST_RATE", "0.85"))
+    use_diary = bool(diary_block) and (revisit or random.random() < float(env("DIARY_POST_RATE", "0.85")))
     for attempt in range(1, 5):
         examples = select_examples(
             posts,
@@ -86,8 +86,9 @@ def make_post(posts: list[archive.Post], avoid: list[str],
             hint += (f"\nThis post must NOT mention or allude to: {rare}. "
                      "Other cast members are fine.")
         if use_memory:
-            from .prompt import DIARY_DIRECTION, pick_direction
-            direction = DIARY_DIRECTION if use_diary else pick_direction()
+            from .prompt import DIARY_DIRECTION, DIARY_REVISIT_DIRECTION, pick_direction
+            direction = (DIARY_REVISIT_DIRECTION if use_diary and revisit
+                         else DIARY_DIRECTION if use_diary else pick_direction())
             hint = memory.prompt_block() + diary_block + "\n" + hint + "\n" + direction + feedback
         system, prompt = build_prompt(examples, avoid, shape, hint)
         if use_memory:
@@ -149,7 +150,8 @@ def login() -> Client:
     return client
 
 
-def cmd_post(_args=None, client: Client | None = None) -> str | None:
+def cmd_post(_args=None, client: Client | None = None, revisit: bool = False) -> str | None:
+    revisit = revisit or bool(getattr(_args, "revisit", False))
     client = client or login()
     handle = env("BSKY_HANDLE").strip().lstrip("@")
     try:
@@ -157,7 +159,7 @@ def cmd_post(_args=None, client: Client | None = None) -> str | None:
     except Exception:
         everything = []
     post, subtext, notes = make_post(load_archive(), avoid=recent_bot_posts(handle),
-                              kaomoji_recent=everything, with_subtext=True)
+                              kaomoji_recent=everything, with_subtext=True, revisit=revisit)
     if not post:
         log.error("No usable post generated this round.")
         return None
@@ -228,6 +230,39 @@ def next_in_window(after: float, window: str, per_day: str, tz: str) -> float:
     return nxt.timestamp() + random.uniform(0, span / hi * 0.6)
 
 
+def extras_path() -> Path:
+    return Path("data") / f"extra-{os.environ.get('FOUINE_NAME', 'default')}.json"
+
+
+def load_extras() -> list[dict]:
+    p = extras_path()
+    return json.loads(p.read_text()) if p.exists() else []
+
+
+def cmd_extra(args) -> None:
+    """Queue N extra posts spread from now until UNTIL o'clock (local POST_TZ)."""
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+
+    zone = ZoneInfo(env("POST_TZ", "America/Chicago"))
+    now = datetime.now(zone)
+    end = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(hours=args.until)
+    if end <= now + timedelta(minutes=30):
+        raise SystemExit(f"Nothing left of today before {args.until}:00.")
+    start = now + timedelta(minutes=15)
+    slot = (end - start) / args.n
+    queue = load_extras()
+    for i in range(args.n):
+        at = start + slot * i + slot * random.uniform(0.15, 0.85)
+        queue.append({"at": at.timestamp(), "revisit": args.revisit})
+    queue.sort(key=lambda x: x["at"])
+    extras_path().parent.mkdir(parents=True, exist_ok=True)
+    extras_path().write_text(json.dumps(queue))
+    for x in queue:
+        print(datetime.fromtimestamp(x["at"], zone).strftime("%a %-I:%M %p"),
+              "(revisit)" if x.get("revisit") else "")
+
+
 def cmd_run(_args) -> None:
     client = login()
     lo, hi = float(env("MIN_HOURS", "3")), float(env("MAX_HOURS", "8"))
@@ -269,6 +304,14 @@ def cmd_run(_args) -> None:
                     if not status.get("diary_error"):
                         log.warning("Couldn't read diary DMs: %s", exc)
                     status["diary_error"] = f"{type(exc).__name__}: {exc}"[:200]
+            extras = load_extras()
+            due = [x for x in extras if x["at"] <= time.time()]
+            if due:  # one extra post per cycle; the rest wait for later cycles
+                extras.remove(due[0])
+                extras_path().write_text(json.dumps(extras))
+                text = cmd_post(client=client, revisit=bool(due[0].get("revisit")))
+                if text:
+                    status.update(last_post_at=time.time(), last_post_text=text)
             if replies_enabled():
                 cmd_replies(None, client=client)
             status["last_error"] = None
@@ -280,10 +323,12 @@ def cmd_run(_args) -> None:
             status["diary_entries"] = len(diary.entries())
         status["replies_last_hour"] = (
             replies.ReplyState(state_path()).sent_last_hour() if state_path().exists() else 0)
+        status["extra_posts"] = sorted(x["at"] for x in load_extras())
         status["updated_at"] = time.time()
         status_file.parent.mkdir(parents=True, exist_ok=True)
         status_file.write_text(json.dumps(status))
-        time.sleep(max(1, min(poll_s, next_post - time.time())))  # post on time
+        wake = min([next_post] + [x["at"] for x in load_extras()])
+        time.sleep(max(1, min(poll_s, wake - time.time())))  # post on time
 
 
 def cmd_serve(args) -> None:
@@ -303,7 +348,14 @@ def main() -> None:
     g = sub.add_parser("generate", help="print sample posts without publishing")
     g.add_argument("-n", type=int, default=3)
     g.set_defaults(fn=cmd_generate)
-    sub.add_parser("post", help="publish one post").set_defaults(fn=cmd_post)
+    p = sub.add_parser("post", help="publish one post")
+    p.add_argument("--revisit", action="store_true", help="revisit a diary note already posted about")
+    p.set_defaults(fn=cmd_post)
+    ex = sub.add_parser("extra", help="queue extra posts for the rest of today (run loop posts them)")
+    ex.add_argument("-n", type=int, default=3)
+    ex.add_argument("--until", type=int, default=24, help="last hour, local time (24 = midnight)")
+    ex.add_argument("--revisit", action="store_true", help="revisit diary notes already posted about")
+    ex.set_defaults(fn=cmd_extra)
     r = sub.add_parser("replies", help="answer pending replies once (rate limited)")
     r.add_argument("--dry-run", action="store_true", help="print replies instead of posting")
     r.set_defaults(fn=cmd_replies)

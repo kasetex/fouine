@@ -36,7 +36,9 @@ mentions `RARE_CAST` in a fraction of posts.
   weekly summary. `DIARY_POST_RATE` (0.85) of posts are based on a note
   (new ones first), encoded indirectly; posts that reuse a note's words are
   rejected and retried. Used notes are tracked in
-  `data/diary-used-<name>.json`. Needs an app password with DM access.
+  `data/diary-used-<name>.json`. `post --revisit` / `extra --revisit` instead
+  come back to a note already posted about, from a new angle. Needs an app
+  password with DM access.
 
 ## Schedule
 | setting | |
@@ -63,6 +65,7 @@ in its bio that it's an automated style bot of the source account.
 .venv/bin/python -m fouine --bot dumbfitch pull           # (re)download all posts
 .venv/bin/python -m fouine --bot dumbfitch generate -n 5  # preview, no login needed
 .venv/bin/python -m fouine --bot dumbfitch post           # publish one post
+.venv/bin/python -m fouine --bot dumbfitch extra -n 5 --revisit  # queue 5 extra posts for the rest of today
 .venv/bin/python -m fouine --bot dumbfitch replies --dry-run  # preview replies
 .venv/bin/python -m fouine --bot dumbfitch run            # post + reply, forever
 ```
