@@ -182,7 +182,7 @@ The model can decline spam, hostility, or prompt-injection attempts, and will an
 
 A single container runs every configured bot in `bots/` as its own process, restarting with backoff if one crashes. Bots missing a handle or app password show up as "not configured" and stay stopped.
 
-The container also serves a read-only status page on port `8787`:
+The container also serves a read-only status page, bound to `127.0.0.1:41873` on the host by default (configurable with `STATUS_BIND` and `STATUS_PORT` in `.env`, or put behind a reverse proxy):
 
 - `/` HTML status page
 - `/status` JSON status
