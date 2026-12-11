@@ -41,8 +41,10 @@ In Bluesky, open **Settings > Privacy and Security > App Passwords** and create 
 git clone https://github.com/kasetex/fouine.git
 cd fouine
 python3 -m venv .venv            # Ubuntu may need: sudo apt install python3.12-venv
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -e ".[all]"
 ```
+
+(You can also install only the provider you need with `.[openai]` or `.[anthropic]`, or use `pip install -r requirements.txt` and run `.venv/bin/python -m fouine`.)
 
 ### 3. Configure your LLM and schedule
 
@@ -70,12 +72,13 @@ BSKY_APP_PASSWORD=xxxx-xxxx-xxxx-xxxx
 
 Anything you put in `bots/<name>.env` overrides `.env`, so different bots can use different models, schedules, or reply limits. To run more bots, add more `bots/<name>.env` files.
 
-### 5. Pull posts, preview, and run
+### 5. Check config, pull posts, preview, and run
 
 ```bash
-.venv/bin/python -m fouine --bot mybot pull           # download the source account's archive
-.venv/bin/python -m fouine --bot mybot generate -n 5  # preview 5 drafts locally (no login needed)
-.venv/bin/python -m fouine --bot mybot run            # start posting and replying
+.venv/bin/fouine --bot mybot doctor --live   # verify config, provider, and Bluesky login
+.venv/bin/fouine --bot mybot pull            # download the source account's archive
+.venv/bin/fouine --bot mybot generate -n 5   # preview 5 drafts locally (no login needed)
+.venv/bin/fouine --bot mybot run             # start posting and replying
 ```
 
 ## How it works
@@ -93,12 +96,13 @@ Anything you put in `bots/<name>.env` overrides `.env`, so different bots can us
 Replace `mybot` with the name of your `bots/<name>.env` file:
 
 ```bash
-.venv/bin/python -m fouine --bot mybot pull                    # download or refresh all posts
-.venv/bin/python -m fouine --bot mybot generate -n 5           # preview posts without logging in
-.venv/bin/python -m fouine --bot mybot post                    # publish one post now
-.venv/bin/python -m fouine --bot mybot extra -n 5 --revisit    # queue 5 extra posts for today
-.venv/bin/python -m fouine --bot mybot replies --dry-run       # preview pending replies
-.venv/bin/python -m fouine --bot mybot run                     # post and reply continuously
+.venv/bin/fouine --bot mybot doctor --live             # check config, provider, and Bluesky login
+.venv/bin/fouine --bot mybot pull                      # download or refresh all posts
+.venv/bin/fouine --bot mybot generate -n 5             # preview posts without logging in
+.venv/bin/fouine --bot mybot post                      # publish one post now
+.venv/bin/fouine --bot mybot extra -n 5 --revisit      # queue 5 extra posts for today
+.venv/bin/fouine --bot mybot replies --dry-run         # preview pending replies
+.venv/bin/fouine --bot mybot run                       # post and reply continuously
 ```
 
 ## Context, memory, and diary
@@ -116,9 +120,10 @@ Along with every post, the model writes a private `<subtext>` explaining what th
 DMs sent to the bot from handles listed in `DIARY_FROM` are saved to `data/diary-<name>.jsonl` and never answered or quoted directly. This requires an app password with DM access.
 
 - Posts see the last `DIARY_DAYS` (default `7`) of notes, marked as new or already used, along with a weekly summary.
-- `DIARY_POST_RATE` (default `0.85`) of posts draw indirectly on a note, preferring unused ones first. Drafts that reuse wording from a note are rejected and retried.
+- `DIARY_POST_RATE` (default `0.85`) of posts draw indirectly on a note, preferring unused ones first. Drafts that reuse wording from a note are rejected and retried (add nicknames or common cast words to `DIARY_STOPWORDS` so they don't trigger false matches).
 - Used notes are tracked in `data/diary-used-<name>.json`.
 - `post --revisit` and `extra --revisit` return to an already-used note from a fresh angle.
+- Optional: set `BOT_TOPICS` (pipe-separated, e.g. `0.4:media|0.3:friends|0.3:work`) to steer what new threads and one-offs are about.
 
 ## Schedule
 
@@ -183,10 +188,14 @@ The container also serves a read-only status page on port `8787`:
 - `/status` JSON status
 - `/healthz` Docker healthcheck endpoint
 
-`.env` and `bots/` are mounted read-only, while `data/` (archives, journals, reply state, status) persists on the host. Update the `user:` line in [`docker-compose.yml`](docker-compose.yml) to match your host UID/GID if needed so `./data` stays writable.
+`.env` and `bots/` are mounted read-only, while `data/` (archives, journals, reply state, status) persists on the host. Set `PUID` and `PGID` in `.env` (defaults to `1000:1000`) to match your host user so `./data` stays writable.
 
 ```bash
 docker compose up -d --build    # build and start
 docker compose logs -f          # follow logs
 docker compose restart          # reload after editing .env or bots/*.env
 ```
+
+## License
+
+[MIT](LICENSE)

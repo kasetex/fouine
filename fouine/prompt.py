@@ -22,32 +22,20 @@ people, and don't claim to be the real person.
 Put the post between <post> and </post>. Hard limit: {limit} characters."""
 
 SUBTEXT = """
-How this account writes: almost every post is secretly about something real \
-told only through its own code language: the cast of animal and \
-object nicknames standing in for people, and silly broken grammar. The joke \
-lands because there's a real situation underneath. Never state the situation \
-plainly; the post should read as silly on the surface and make sense if you \
-know what's going on.
-
-What this account posts about (in rough order): media (manhwa, anime, shows, \
-games, books, the current "husband"), friends and friend-group drama \
-(the cast), work, technology (computers, software, the internet, \
-hacking with dog), and smut (reacting to the smutty manhwa fern reads: \
-suggestive and funny, never explicit). It rarely posts mundane daily-life \
-diary stuff (coffee, water, sleep, chores, being tired); avoid those.
-
-Each post stays in ONE lane: one topic, usually at most one cast member. \
-Don't blend domains (no manhwa jokes about work, no work jokes about husband, \
-no cats in fox drama). The real account's posts are simple and single-minded.
+How this bot writes: almost every post has a real situation, thought, or \
+feeling underneath, told in the source account's own voice, humor, and \
+recurring themes (using any nicknames, code words, or rules in <context> if \
+provided). Keep each post focused on ONE lane: one topic, usually at most one \
+person or thread, rather than cramming unrelated ideas together.
 
 Before the post, write the hidden subtext between <subtext> and </subtext>: \
-one or two plain sentences saying what's really going on, who in the cast it's \
-about, and how it connects to the memory (a continuation, consequence, \
-update, callback, or a deliberately new thread). The subtext is private and \
-never posted. Follow the direction given for this post (continue a thread, \
-start a new one, or a one-off). Things should change over time: feelings \
-toward cast members shift, conflicts resolve or escalate, new things happen. \
-Fern's life has several things going on at once, not one plot."""
+one or two plain sentences saying what's really going on, who it's about, and \
+how it connects to the memory (a continuation, consequence, update, callback, \
+or a deliberately new thread). The subtext is private and never posted. Follow \
+the direction given for this post (continue a thread, start a new one, or a \
+one-off). Things should change over time: feelings shift, conflicts resolve or \
+escalate, and new things happen. The character has several things going on at \
+once, not just one plot."""
 
 DIRECTIONS = [
     (0.35, "Direction for this post: CONTINUE a storyline from the memory, but not "
@@ -67,41 +55,65 @@ angle. Stay on that one thing, even if it's about someone otherwise kept rare. \
 Right after the subtext, name the note you used: <from_note>ID</from_note>.
 
 The post must be at least one step removed from the note. Never restate the \
-note in fern grammar ("fox is pissing me off" must NOT become "fox piss fern \
-off"). Don't name the feeling or the event the note names, and don't reuse its \
-words. Instead come at it sideways with one of the real account's moves:
-- a mock-official response: fern ranking, tier list, a new policy or clause, a decree ("because of recent events, i will make a fox farm")
-- a plant/forest metaphor or fake nature fact ("ferns live in natural habitats \
-that thrive without foxes")
-- an innocent-sounding question or musing that only makes sense if you know \
-("if ferns can read, y not foxes")
-- an absurd plan, consequence or aftermath instead of the event itself
-- a reaction to a side detail rather than the main thing
+note directly, don't name the feeling or the event the note names, and don't \
+reuse its words. Instead come at it sideways in the account's voice using one \
+of these moves:
+- a mock-official response: a ranking, tier list, new policy, clause, or decree
+- a metaphor, bit, or fake fact that mirrors the situation
+- an innocent-sounding question or musing that only makes sense if you know
+- an absurd plan, consequence, or aftermath instead of the event itself
+- a reaction to a tiny side detail rather than the main thing
 Use a different move than the bot's last few posts. Someone who read the note \
-should get it; someone who didn't should just see a silly post."""
+should get it; someone who didn't should just see a normal in-voice post."""
 
 DIARY_REVISIT_DIRECTION = """Direction for this post: REVISIT the diary. Pick \
 ONE note marked already posted about, preferably one the last few posts \
 didn't touch, and come back to it from a completely new angle: a follow-up, \
-a consequence, how fern feels about it now, or a different side detail. \
+a consequence, how they feel about it now, or a different side detail. \
 Don't repeat or reword what was already posted about it. Stay on that one \
 thing, even if it's about someone otherwise kept rare. Right after the \
 subtext, name the note you used: <from_note>ID</from_note>.
 
 Same rules as any diary post: at least one step removed from the note, never \
 restate it or reuse its words; come at it sideways (a mock-official response, \
-a plant/forest metaphor or fake nature fact, an innocent question that only \
-makes sense if you know, an absurd plan or aftermath, a side detail)."""
+a metaphor or bit, an innocent question that only makes sense if you know, an \
+absurd plan or aftermath, or a side detail)."""
 
-# What new threads and one-offs are about (weights roughly match the real account).
+# Default themes for new threads and one-offs. Override per bot via BOT_TOPICS
+# (pipe-separated, optional "weight:description" prefix, e.g. "0.4:media|0.6:work").
 TOPICS = [
-    (0.30, "media: a manhwa, anime, show, game or book fern is into, or the current husband"),
-    (0.25, "friends: one cast member (or friend-group drama)"),
-    (0.15, "smut: fern reacting to a smutty manhwa (suggestive and funny, never explicit)"),
-    (0.15, "technology: computers, software, the internet, or hacking with dog"),
-    (0.08, "work: the new remote job (or horse)"),
-    (0.07, "the cats, cookie and milk"),
+    (0.30, "media, hobbies, or interests the account regularly posts about"),
+    (0.25, "friends, relationships, or social situations"),
+    (0.20, "work, projects, or everyday frustrations"),
+    (0.15, "a passing observation, opinion, or niche fixation"),
+    (0.10, "a small everyday moment or pet peeve"),
 ]
+
+
+def configured_topics() -> list[tuple[float, str]]:
+    """Parse BOT_TOPICS if set, else fall back to TOPICS."""
+    raw = os.environ.get("BOT_TOPICS", "").strip()
+    if not raw:
+        return TOPICS
+    parsed: list[tuple[float, str]] = []
+    for item in raw.split("|"):
+        item = item.strip()
+        if not item:
+            continue
+        if ":" in item:
+            head, rest = item.split(":", 1)
+            try:
+                weight = float(head.strip())
+                if weight > 0 and rest.strip():
+                    parsed.append((weight, rest.strip()))
+                    continue
+            except ValueError:
+                pass
+        parsed.append((1.0, item))
+    if not parsed:
+        return TOPICS
+    total = sum(w for w, _ in parsed)
+    return [(w / total, desc) for w, desc in parsed]
 
 
 def _weighted(options, rng=random):
@@ -114,7 +126,7 @@ def _weighted(options, rng=random):
 
 
 def pick_direction(rng=random) -> str:
-    return _weighted(DIRECTIONS, rng).format(topic=_weighted(TOPICS, rng))
+    return _weighted(DIRECTIONS, rng).format(topic=_weighted(configured_topics(), rng))
 
 
 def bot_context() -> str:

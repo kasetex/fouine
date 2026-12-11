@@ -25,8 +25,8 @@ log = logging.getLogger(__name__)
 
 WEEK_SYSTEM = """You summarize a person's private diary notes from the past \
 week, so a parody bot of them can post with real things going on underneath. \
-Write short plain notes grouped by thread (media they're into, friends and \
-drama, work, tech, cats, smut, anything else), with how each thread developed \
+Write short plain notes grouped by thread (e.g. interests, friends and drama, \
+work, projects, or whatever else comes up), with how each thread developed \
 over the week and how they feel about it now. Only include threads the \
 diary actually mentions; never list an empty category. Keep the nicknames the \
 diary uses. At most 1500 characters. Output only the summary between <week> and \
@@ -162,13 +162,20 @@ _STOP = set("""a an the and or but if so to of in on at for with from by is are 
 been am im i me my you your u ur it its this that these those just really very
 so too not no dont didnt cant wont about again today day still also get got
 have has had do does did will would can could should them they he she her him
-his their we our what when how why who all some more most much like lol omg
-fern ferns fox tree dog horse quebec milk cookie husband cat cats""".split())
+his their we our what when how why who all some more most much like lol omg""".split())
+
+
+def _stopwords() -> set[str]:
+    extra = os.environ.get("DIARY_STOPWORDS", "")
+    if not extra:
+        return _STOP
+    return _STOP | set(re.findall(r"[a-z']+", extra.lower()))
 
 
 def _stems(text: str) -> set[str]:
+    stop = _stopwords()
     words = re.findall(r"[a-z']+", text.lower())
-    return {w[:4] for w in words if len(w) >= 3 and w not in _STOP}
+    return {w[:4] for w in words if len(w) >= 3 and w not in stop}
 
 
 def too_literal(post: str, notes: list[str]) -> str | None:

@@ -25,7 +25,7 @@ character: what's going on in their life, as told through their posts. You \
 are given the current memory and the newest diary entry (the hidden subtext of \
 a post, plus the post). Rewrite the memory to include it.
 
-Keep several separate storylines (fern's life has many things going on), \
+Keep several separate storylines (the character has multiple things going on), \
 each with where it stands, how the character currently \
 feels about each member of their cast, running bits and recent callbacks, \
 small unresolved things that could come up again. Drop things that are \

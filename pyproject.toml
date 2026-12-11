@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fouine"
+version = "0.1.0"
+description = "Self-hosted Bluesky style bots powered by any LLM"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+dependencies = [
+    "atproto>=0.0.60",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+anthropic = ["anthropic>=2.16"]
+openai = ["openai>=1.0"]
+all = ["anthropic>=2.16", "openai>=1.0"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+fouine = "fouine.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["fouine*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

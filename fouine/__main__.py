@@ -4,6 +4,7 @@
   python -m fouine generate [-n 5]      print sample posts, publish nothing
   python -m fouine post                 publish one post
   python -m fouine replies [--dry-run]  answer pending replies once (rate limited)
+  python -m fouine doctor [--live]      check config, provider, and (with --live) login
   python -m fouine serve [--port N]     run every bot in bots/ + a status page
   python -m fouine run                  post every MIN_HOURS..MAX_HOURS and answer
                                           replies every POLL_SECONDS, forever
@@ -82,9 +83,10 @@ def make_post(posts: list[archive.Post], avoid: list[str],
         shape = random.choice(originals) if originals else None  # vary length/format
         hint = kaomoji_hint(posts, kaomoji_recent)
         if not use_diary and random.random() >= float(env("PEOPLE_POST_RATE", "0.15")):
-            rare = env("RARE_CAST", "tree")  # who only shows up in PEOPLE_POST_RATE of posts
-            hint += (f"\nThis post must NOT mention or allude to: {rare}. "
-                     "Other cast members are fine.")
+            rare = os.environ.get("RARE_CAST", "").strip()
+            if rare:
+                hint += (f"\nThis post must NOT mention or allude to: {rare}. "
+                         "Other cast members are fine.")
         if use_memory:
             from .prompt import DIARY_DIRECTION, DIARY_REVISIT_DIRECTION, pick_direction
             direction = (DIARY_REVISIT_DIRECTION if use_diary and revisit
@@ -336,6 +338,76 @@ def cmd_serve(args) -> None:
     serve(args.port)
 
 
+def cmd_doctor(args) -> None:
+    """Validate bot configuration, provider setup, and optionally live connections."""
+    ok = True
+
+    def report(passed: bool, label: str, detail: str = "") -> None:
+        nonlocal ok
+        if not passed:
+            ok = False
+        tag = "OK  " if passed else "FAIL"
+        print(f"[{tag}] {label}" + (f": {detail}" if detail else ""))
+
+    name = os.environ.get("FOUINE_NAME", "default")
+    print(f"Checking Fouine bot: {name}")
+
+    for key in ("SOURCE_HANDLE", "BSKY_HANDLE", "BSKY_APP_PASSWORD"):
+        val = os.environ.get(key, "").strip()
+        is_placeholder = val in ("", "someone.bsky.social", "someonebot.bsky.social", "xxxx-xxxx-xxxx-xxxx")
+        shown = "(set)" if key == "BSKY_APP_PASSWORD" and not is_placeholder else (val or "missing")
+        report(not is_placeholder, key, shown if not is_placeholder else "missing or placeholder")
+
+    provider_name = os.environ.get("LLM_PROVIDER", "").strip()
+    report(bool(provider_name), "LLM_PROVIDER", provider_name or "missing")
+
+    provider = None
+    if provider_name:
+        try:
+            provider = get_provider()
+            report(True, "Provider load", type(provider).__name__)
+        except BaseException as exc:
+            report(False, "Provider load", str(exc))
+
+    src = os.environ.get("SOURCE_HANDLE", "").strip()
+    if src:
+        path = Path(os.environ.get("ARCHIVE_PATH", f"data/{src}.jsonl"))
+        if path.exists():
+            count = sum(1 for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
+            print(f"[OK  ] Archive: {path} ({count} posts)")
+        else:
+            print(f"[INFO] Archive: not pulled yet ({path}); run `fouine --bot {name} pull`")
+
+    ctx_path = Path(os.environ.get("BOT_CONTEXT_FILE") or f"bots/{name}.context.md")
+    if ctx_path.exists():
+        print(f"[OK  ] Context file: {ctx_path}")
+    else:
+        print(f"[INFO] Context file: none ({ctx_path}, optional)")
+
+    if getattr(args, "live", False):
+        if provider is not None:
+            try:
+                reply = provider.generate("Reply with the single word OK.", "Ping")
+                report(bool(reply and reply.strip()), "LLM live check", (reply or "").strip()[:60])
+            except Exception as exc:
+                report(False, "LLM live check", f"{type(exc).__name__}: {exc}")
+        if os.environ.get("BSKY_HANDLE") and os.environ.get("BSKY_APP_PASSWORD"):
+            try:
+                client = login()
+                report(True, "Bluesky login", os.environ["BSKY_HANDLE"].strip())
+                if diary.enabled():
+                    try:
+                        client.with_bsky_chat_proxy().chat.bsky.convo.list_convos({"limit": 1})
+                        report(True, "Bluesky DM access", "enabled for DIARY_FROM")
+                    except Exception as exc:
+                        report(False, "Bluesky DM access", f"{type(exc).__name__}: {exc}")
+            except Exception as exc:
+                report(False, "Bluesky login", f"{type(exc).__name__}: {exc}")
+
+    if not ok:
+        raise SystemExit(1)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -360,6 +432,9 @@ def main() -> None:
     r.add_argument("--dry-run", action="store_true", help="print replies instead of posting")
     r.set_defaults(fn=cmd_replies)
     sub.add_parser("run", help="post and reply on a loop").set_defaults(fn=cmd_run)
+    doc = sub.add_parser("doctor", help="validate config, provider, and (with --live) login")
+    doc.add_argument("--live", action="store_true", help="also test live LLM and Bluesky login")
+    doc.set_defaults(fn=cmd_doctor)
     sv = sub.add_parser("serve", help="run all bots in bots/ plus a status page")
     sv.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8787")))
     sv.set_defaults(fn=cmd_serve)

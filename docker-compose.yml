@@ -6,7 +6,7 @@ services:
     image: fouine:local
     container_name: fouine
     restart: unless-stopped
-    user: "1001:1001"         # maeve on ratmom, so ./data stays writable
+    user: "${PUID:-1000}:${PGID:-1000}"  # match host UID/GID so ./data stays writable
     ports:
       - "8787:8787"            # status page
     volumes:
